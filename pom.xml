@@ -7,10 +7,10 @@
     <groupId>cloudysito.practica</groupId>
     <artifactId>chat-tcp-si</artifactId>
     <version>1.0-SNAPSHOT</version>
+    <name>Chat TCP SI</name>
 
     <properties>
-        <maven.compiler.source>25</maven.compiler.source>
-        <maven.compiler.target>25</maven.compiler.target>
+        <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
 
