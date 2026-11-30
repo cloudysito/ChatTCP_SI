@@ -11,8 +11,10 @@ public class ClienteMain {
         try (Socket socket = new Socket("localhost", 5000);
              PrintWriter out = new PrintWriter(socket.getOutputStream(), true, StandardCharsets.UTF_8);
         )  {
-            System.out.print("> ");
             Scanner sc = new Scanner(System.in);
+            System.out.print("> Escribe tu nombre: ");
+            String nombreUsuario = sc.toString();
+
             while (sc.hasNextLine()) {
                 System.out.print("> ");
                 out.println(sc.nextLine());
