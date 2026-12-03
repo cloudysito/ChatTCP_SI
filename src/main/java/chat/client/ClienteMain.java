@@ -17,7 +17,8 @@ public class ClienteMain {
 
             Scanner sc = new Scanner(System.in);
             System.out.print("Escribe tu nombre: ");
-            out.println(sc.nextLine());
+            String nombreUsuario = sc.nextLine();
+            out.println(nombreUsuario);
 
             String respuesta = in.readLine();
             if (respuesta == null) {
@@ -29,11 +30,37 @@ public class ClienteMain {
                 return;
             }
 
-            System.out.println("Conectado. Envía un mensaje: ");
-            System.out.print("> ");
+            System.out.println("- CHAT TCP -");
+            System.out.println("- CLIENTE CONECTADO: " + nombreUsuario + " -");
+
+            Object bloqueoConsola = new Object();
+            System.out.println("Conectado. Envía un mensaje:");
+            synchronized (bloqueoConsola) {
+                System.out.print("Tú > ");
+            }
+
+            Thread hiloMensajes = new Thread(() -> {
+                try {
+                    String mensaje;
+                    while ((mensaje = in.readLine()) != null) {
+                        synchronized (bloqueoConsola) {
+                            System.out.print("\r\033[2K");
+                            System.out.println(mensaje);
+                            System.out.print("Tú > ");
+                        }
+                    }
+                } catch (IOException e) {
+                    synchronized (bloqueoConsola) {
+                        System.out.println();
+                        System.out.println("Conexión con el servidor cerrada.");
+                    }
+                }
+            });
+            hiloMensajes.start();
+
             while (sc.hasNextLine()) {
-                out.println(sc.nextLine());
-                System.out.print("> ");
+                String texto = sc.nextLine();
+                out.println(texto);
             }
         }
     }

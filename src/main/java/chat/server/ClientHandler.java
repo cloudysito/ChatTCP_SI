@@ -6,7 +6,10 @@ import java.io.InputStreamReader;
 import java.io.PrintWriter;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Map;
+import chat.security.Validador;
 
 public class ClientHandler implements Runnable {
     private static final int MAX_CLIENTES = 5;
@@ -15,6 +18,8 @@ public class ClientHandler implements Runnable {
     private final Map<String, ClientHandler> clientes;
     private String nombreCliente;
     private PrintWriter salida;
+
+    DateTimeFormatter formatoFechaHoraMsj = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");
 
     public ClientHandler(Socket socketCliente, Map<String, ClientHandler> clientes) {
         this.socketCliente = socketCliente;
@@ -49,9 +54,10 @@ public class ClientHandler implements Runnable {
             this.salida = out;
             nombreCliente = entrada.readLine();
 
-            if (nombreCliente == null || nombreCliente.isBlank()) {
+            String errorValidacion = Validador.validarNombre(nombreCliente);
+            if (errorValidacion != null) {
                 System.err.println("Nombre de cliente no válido: " + nombreCliente);
-                enviar("ERROR|Nombre vacío");
+                enviar("ERROR|" + errorValidacion);
                 return;
             }
 
@@ -68,7 +74,11 @@ public class ClientHandler implements Runnable {
 
             String mensaje;
             while ((mensaje = entrada.readLine()) != null) {
-                System.out.println(nombreCliente + ": " + mensaje);
+                String fechaYHora = formatoFechaHoraMsj.format(LocalDateTime.now());
+                System.out.println("[" + fechaYHora + "] - " + nombreCliente + ": " + mensaje);
+                for (ClientHandler cliente : clientes.values()) {
+                    cliente.enviar("[" + fechaYHora + "] - " + nombreCliente + ": " + mensaje);
+                }
             }
 
         } catch (IOException e) {
