@@ -6,12 +6,13 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Map;
 
+import chat.auth.ServicioUsuarios;
 import chat.common.Conexion;
 import chat.security.Validador;
 
 public class ClientHandler implements Runnable {
     private static final int MAX_CLIENTES = 5;
-
+    private final ServicioUsuarios servicioUsuarios;
     private final Socket socketCliente;
     private final Map<String, ClientHandler> clientes;
     private String nombreCliente;
@@ -19,9 +20,10 @@ public class ClientHandler implements Runnable {
 
     DateTimeFormatter formatoFechaHoraMsj = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");
 
-    public ClientHandler(Socket socketCliente, Map<String, ClientHandler> clientes) {
+    public ClientHandler(Socket socketCliente, Map<String, ClientHandler> clientes, ServicioUsuarios servicioUsuarios) {
         this.socketCliente = socketCliente;
         this.clientes = clientes;
+        this.servicioUsuarios = servicioUsuarios;
     }
 
     public void enviar(String texto) {
@@ -30,12 +32,13 @@ public class ClientHandler implements Runnable {
 
     private String intentarRegistrar() {
         synchronized (clientes) {
+            if (clientes.containsKey(nombreCliente)) {
+                return "Usuario ya conectado";
+            }
             if (clientes.size() >= MAX_CLIENTES) {
                 return "Servidor lleno";
             }
-            if (clientes.putIfAbsent(nombreCliente, this) != null) {
-                return "Nombre en uso";
-            }
+            clientes.put(nombreCliente, this);
             return null;
         }
     }
@@ -47,18 +50,45 @@ public class ClientHandler implements Runnable {
         try (Conexion socketClienteConexion = new Conexion(socketCliente)) {
 
             this.salida = socketClienteConexion;
-            nombreCliente = socketClienteConexion.leer();
+            String linea = socketClienteConexion.leer();
+            if (linea == null) {
+                return;
+            }
 
-            String errorValidacion = Validador.validarNombre(nombreCliente);
+            String[] partes = linea.split("\\|", 3);
+            if (partes.length != 3) {
+                enviar("ERROR|Formato inválido");
+                return;
+            }
+
+            String tipo = partes[0];
+            String usuario = partes[1];
+            String clave = partes[2];
+
+            String errorValidacion = Validador.validarNombre(usuario);
             if (errorValidacion != null) {
-                System.err.println("Nombre de cliente no válido: " + nombreCliente);
                 enviar("ERROR|" + errorValidacion);
                 return;
             }
 
-            String error = intentarRegistrar();
+            String error;
+            if ("REGISTRO".equals(tipo)) {
+                error = servicioUsuarios.registrar(usuario, clave);
+            } else if ("LOGIN".equals(tipo)) {
+                error = servicioUsuarios.autenticar(usuario, clave);
+            } else {
+                enviar("ERROR|Tipo desconocido");
+                return;
+            }
+
             if (error != null) {
-                System.out.println("Rechazado " + nombreCliente + ": " + error);
+                enviar("ERROR|" + error);
+                return;
+            }
+
+            nombreCliente = usuario;
+            error = intentarRegistrar();
+            if (error != null) {
                 enviar("ERROR|" + error);
                 return;
             }
