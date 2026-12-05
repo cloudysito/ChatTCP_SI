@@ -11,9 +11,26 @@ public class ClienteMain {
         try (Conexion conexion = new Conexion(new Socket("localhost", 5000))) {
 
             Scanner sc = new Scanner(System.in);
-            System.out.print("Escribe tu nombre: ");
+            System.out.println("1) Registrarme");
+            System.out.println("2) Iniciar sesión");
+            System.out.print("Opción: ");
+            String opcion = sc.nextLine().trim();
+
+            String tipo;
+            if ("1".equals(opcion)) {
+                tipo = "REGISTRO";
+            } else if ("2".equals(opcion)) {
+                tipo = "LOGIN";
+            } else {
+                System.out.println("Opción inválida.");
+                return;
+            }
+
+            System.out.print("Usuario: ");
             String nombreUsuario = sc.nextLine();
-            conexion.enviar(nombreUsuario);
+            System.out.print("Clave: ");
+            String clave = sc.nextLine();
+            conexion.enviar(tipo + "|" + nombreUsuario + "|" + clave);
 
             String respuesta = conexion.leer();
             if (respuesta == null) {
@@ -21,7 +38,10 @@ public class ClienteMain {
                 return;
             }
             if (!respuesta.equals("OK")) {
-                System.out.println("No se pudo conectar: " + respuesta.replace("ERROR|", ""));
+                String motivo = respuesta.startsWith("ERROR|")
+                        ? respuesta.substring("ERROR|".length())
+                        : respuesta;
+                System.out.println("No se pudo conectar: " + motivo);
                 return;
             }
 
