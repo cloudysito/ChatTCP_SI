@@ -13,4 +13,6 @@ import java.util.List;
  */
 public interface BitacoraI {
     public List<Bitacora> listaBitacoras();
+    public void crear(String evento, String usuario);
+    public void imprimirLista();
 }

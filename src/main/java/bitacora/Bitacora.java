@@ -12,6 +12,7 @@ import java.time.LocalDateTime;
  */
 public class Bitacora {
     private int id=0;
+    // Evento poner LOGGIN, LOGOUT, ENVIO_MENSAJE, 
     private String evento;
     private LocalDateTime fecha;
     private String usuario;
@@ -60,7 +61,7 @@ public class Bitacora {
 
     @Override
     public String toString() {
-        return "id=" + id + ", evento=" + evento + ", fecha=" + fecha + ", usuario=" + usuario ;
+        return  id + ". Evento:" + evento + ", Usuario=" + usuario + ", Fecha=" + fecha ;
     }
     
     
