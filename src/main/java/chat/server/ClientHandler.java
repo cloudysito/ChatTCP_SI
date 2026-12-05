@@ -1,14 +1,12 @@
 package chat.server;
 
-import java.io.BufferedReader;
 import java.io.IOException;
-import java.io.InputStreamReader;
-import java.io.PrintWriter;
 import java.net.Socket;
-import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Map;
+
+import chat.common.Conexion;
 import chat.security.Validador;
 
 public class ClientHandler implements Runnable {
@@ -17,7 +15,7 @@ public class ClientHandler implements Runnable {
     private final Socket socketCliente;
     private final Map<String, ClientHandler> clientes;
     private String nombreCliente;
-    private PrintWriter salida;
+    private Conexion salida;
 
     DateTimeFormatter formatoFechaHoraMsj = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");
 
@@ -27,7 +25,7 @@ public class ClientHandler implements Runnable {
     }
 
     public void enviar(String texto) {
-        salida.println(texto);
+        salida.enviar(texto);
     }
 
     private String intentarRegistrar() {
@@ -46,13 +44,10 @@ public class ClientHandler implements Runnable {
     public void run() {
         boolean registrado = false;
 
-        try (Socket conexion = socketCliente;
-             BufferedReader entrada = new BufferedReader(
-                     new InputStreamReader(conexion.getInputStream(), StandardCharsets.UTF_8));
-             PrintWriter out = new PrintWriter(conexion.getOutputStream(), true, StandardCharsets.UTF_8)) {
+        try (Conexion socketClienteConexion = new Conexion(socketCliente)) {
 
-            this.salida = out;
-            nombreCliente = entrada.readLine();
+            this.salida = socketClienteConexion;
+            nombreCliente = socketClienteConexion.leer();
 
             String errorValidacion = Validador.validarNombre(nombreCliente);
             if (errorValidacion != null) {
@@ -73,7 +68,7 @@ public class ClientHandler implements Runnable {
             System.out.println("Cliente registrado: " + nombreCliente);
 
             String mensaje;
-            while ((mensaje = entrada.readLine()) != null) {
+            while ((mensaje = socketClienteConexion.leer()) != null) {
                 String fechaYHora = formatoFechaHoraMsj.format(LocalDateTime.now());
                 System.out.println("[" + fechaYHora + "] - " + nombreCliente + ": " + mensaje);
                 for (ClientHandler cliente : clientes.values()) {
