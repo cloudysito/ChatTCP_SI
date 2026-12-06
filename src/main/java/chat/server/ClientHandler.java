@@ -12,13 +12,12 @@ import chat.security.Validador;
 
 public class ClientHandler implements Runnable {
     private static final int MAX_CLIENTES = 5;
+    private static final DateTimeFormatter FORMATO_FECHA_HORA = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");
     private final ServicioUsuarios servicioUsuarios;
     private final Socket socketCliente;
     private final Map<String, ClientHandler> clientes;
     private String nombreCliente;
     private Conexion salida;
-
-    DateTimeFormatter formatoFechaHoraMsj = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");
 
     public ClientHandler(Socket socketCliente, Map<String, ClientHandler> clientes, ServicioUsuarios servicioUsuarios) {
         this.socketCliente = socketCliente;
@@ -47,10 +46,10 @@ public class ClientHandler implements Runnable {
     public void run() {
         boolean registrado = false;
 
-        try (Conexion socketClienteConexion = new Conexion(socketCliente)) {
+        try (Conexion conexionCliente = new Conexion(socketCliente)) {
+            this.salida = conexionCliente;
 
-            this.salida = socketClienteConexion;
-            String linea = socketClienteConexion.leer();
+            String linea = conexionCliente.leer();
             if (linea == null) {
                 return;
             }
@@ -98,16 +97,65 @@ public class ClientHandler implements Runnable {
             System.out.println("Cliente registrado: " + nombreCliente);
 
             String mensaje;
-            while ((mensaje = socketClienteConexion.leer()) != null) {
-                String fechaYHora = formatoFechaHoraMsj.format(LocalDateTime.now());
-                System.out.println("[" + fechaYHora + "] - " + nombreCliente + ": " + mensaje);
+            while ((mensaje = conexionCliente.leer()) != null) {
+                if (mensaje.startsWith("PRIVADO|")) {
+                    String[] partesPrivado = mensaje.split("\\|", 3);
+                    if (partesPrivado.length != 3) {
+                        enviar("ERROR|Formato de privado inválido");
+                        continue;
+                    }
+
+                    String destino = partesPrivado[1];
+                    String texto = partesPrivado[2];
+
+                    String errorTextoMsjPrivado = Validador.validarMensaje(texto);
+                    if (errorTextoMsjPrivado != null) {
+                        enviar("ERROR|" + errorTextoMsjPrivado);
+                        continue;
+                    }
+
+                    ClientHandler handlerDestino = clientes.get(destino);
+
+                    if (handlerDestino == null) {
+                        enviar("ERROR|Usuario no conectado");
+                        continue;
+                    }
+
+                    if (handlerDestino == this) {
+                        enviar("ERROR|No puedes enviarte un privado a ti mismo");
+                        continue;
+                    }
+
+                    String fechaYHora = FORMATO_FECHA_HORA.format(LocalDateTime.now());
+                    String lineaPrivada = "[" + fechaYHora + "] [PRIVADO] " + nombreCliente + " -> " + destino + ": " + texto;
+
+                    System.out.println(
+                            "Privado de " + nombreCliente + " a " + destino
+                    );
+                    handlerDestino.enviar(lineaPrivada);
+                    enviar(lineaPrivada);
+                    continue;
+                }
+
+                String errorMsjPublico = Validador.validarMensaje(mensaje);
+                if (errorMsjPublico != null) {
+                    enviar("ERROR|" + errorMsjPublico);
+                    continue;
+                }
+
+                String fechaYHora = FORMATO_FECHA_HORA.format(LocalDateTime.now());
+                String lineaPublica = "[" + fechaYHora + "] - " + nombreCliente + ": " + mensaje;
+
+                System.out.println(lineaPublica);
                 for (ClientHandler cliente : clientes.values()) {
-                    cliente.enviar("[" + fechaYHora + "] - " + nombreCliente + ": " + mensaje);
+                    cliente.enviar(lineaPublica);
                 }
             }
 
         } catch (IOException e) {
-            System.err.println("Error en la conexión con el cliente: " + e.getMessage());
+            System.err.println(
+                    "Error en la conexión con el cliente: " + e.getMessage()
+            );
         } finally {
             if (registrado) {
                 clientes.remove(nombreCliente);

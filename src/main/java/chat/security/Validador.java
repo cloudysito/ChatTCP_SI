@@ -1,6 +1,9 @@
 package chat.security;
 
+import java.nio.charset.StandardCharsets;
+
 public class Validador {
+    public static final int MAX_BYTES_MENSAJE = 80;
 
     public static String validarNombre(String nombre){
         if (nombre == null || nombre.isBlank()) {
@@ -14,6 +17,19 @@ public class Validador {
         }
         if (!nombre.matches("[\\p{L}\\p{N}]+")) {
             return "El nombre solo puede contener letras y números.";
+        }
+        return null;
+    }
+
+    public static String validarMensaje(String mensaje) {
+        if (mensaje == null || mensaje.isBlank()) {
+            return "El mensaje no puede estar vacio.";
+        }
+        if (mensaje.getBytes(StandardCharsets.UTF_8).length > MAX_BYTES_MENSAJE) {
+            return "El mensaje no puede tener mas de " + MAX_BYTES_MENSAJE + " caracteres.";
+        }
+        if (mensaje.matches(".*[\\p{Punct}].*")) {
+            return "El mensaje no puede contener caracteres especiales.";
         }
         return null;
     }
