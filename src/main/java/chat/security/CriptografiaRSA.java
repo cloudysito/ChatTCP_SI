@@ -54,12 +54,6 @@ public class CriptografiaRSA {
         byte[] bytesDesencriptados = cipher.doFinal(Base64.getDecoder().decode(textoBase64)); // Bytes a texto wowowowowow
         return new String(bytesDesencriptados, StandardCharsets.UTF_8);
     }
-    public static String desencriptar(String textoBase64, PrivateKey clavePrivada) throws Exception {
-        Cipher cipher = Cipher.getInstance(TRANSFORMACION);
-        cipher.init(Cipher.DECRYPT_MODE, clavePrivada);
-        byte[] bytesDesencriptados = cipher.doFinal(Base64.getDecoder().decode(textoBase64));
-        return new String(bytesDesencriptados, StandardCharsets.UTF_8);
-    }
 
     /**
      * Método que transforma la clave pública a bytes (Base64)
