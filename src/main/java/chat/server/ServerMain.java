@@ -9,7 +9,11 @@ import java.util.concurrent.ConcurrentHashMap;
 import chat.util.Bitacora;
 import chat.auth.ServicioUsuarios;
 
+/**
+ * Inicia el servidor TCP y crea un hilo para atender cada conexión entrante.
+ */
 public class ServerMain {
+    /** Inicia el servidor y deja un hilo encargado de cada conexión entrante. */
     public static void main(String[] args) throws IOException, Exception {
         KeyPair clavesServidor = CriptografiaRSA.generarParClaves();
         ServerSocket serverSocket = new ServerSocket(5000);

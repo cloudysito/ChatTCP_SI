@@ -12,6 +12,10 @@ import chat.auth.ServicioUsuarios;
 import chat.common.Conexion;
 import chat.security.*;
 
+/**
+ * Atiende la conexión de un cliente, procesa su autenticación
+ * y gestiona los mensajes públicos y privados.
+ */
 public class ClientHandler implements Runnable {
     private static final int MAX_CLIENTES = 5;
     private static final DateTimeFormatter FORMATO_FECHA_HORA = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");
@@ -23,6 +27,7 @@ public class ClientHandler implements Runnable {
     private String nombreCliente;
     private Conexion salida;
 
+    /** Prepara el manejo de una conexión con los servicios compartidos del servidor. */
     public ClientHandler(Socket socketCliente, Map<String, ClientHandler> clientes, ServicioUsuarios servicioUsuarios, KeyPair clavesServidor) {
         this.socketCliente = socketCliente;
         this.clientes = clientes;
@@ -30,6 +35,7 @@ public class ClientHandler implements Runnable {
         this.clavesServidor = clavesServidor;
     }
 
+    /** Cifra un mensaje con la clave pública del cliente y se lo envía. */
     public void enviarEncriptado(String texto) {
         try {
             salida.enviar(CriptografiaRSA.encriptar(texto, clavePublicaCliente));
@@ -38,10 +44,12 @@ public class ClientHandler implements Runnable {
         }
     }
 
+    /** Envía texto sin cifrar, usado para respuestas iniciales del protocolo. */
     public void enviar(String mensaje) {
         salida.enviar(mensaje);
     }
 
+    /** Registra al usuario conectado si no está repetido y hay espacio disponible. */
     private String intentarRegistrar() {
         synchronized (clientes) {
             if (clientes.containsKey(nombreCliente)) {
@@ -55,11 +63,13 @@ public class ClientHandler implements Runnable {
         }
     }
 
+    /** Obtiene la dirección IP del cliente conectado. */
     private String ip() {
         String ip = socketCliente.getInetAddress().getHostAddress();
         return ip;
     }
 
+    /** Ejecuta la autenticación y atiende los mensajes de esta conexión. */
     @Override
     public void run() {
         boolean registrado = false;

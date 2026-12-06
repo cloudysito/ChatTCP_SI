@@ -8,8 +8,13 @@ import java.net.Socket;
 import java.security.*;
 import java.util.Scanner;
 
+/**
+ * Inicia el cliente, gestiona el registro o inicio de sesión
+ * y permite enviar y recibir mensajes del chat.
+ */
 public class ClienteMain {
 
+    /** Conecta al servidor y coordina la autenticación y el intercambio de mensajes. */
     public static void main(String[] args) throws IOException, Exception {
         KeyPair clavesCliente = CriptografiaRSA.generarParClaves();
         try (Conexion conexion = new Conexion(new Socket("localhost", 5000))) {
@@ -63,6 +68,7 @@ public class ClienteMain {
                 System.out.print("Tú > ");
             }
 
+            // Un hilo separado el cuál permite recibir mensajes mientras el usuario escribe.
             Thread hiloMensajes = new Thread(() -> {
                 try {
                     String mensajeEncriptado;
@@ -96,6 +102,22 @@ public class ClienteMain {
                         System.out.print("Tú > ");
                     }
                     continue;
+                }
+                if (texto.startsWith("/p ")){
+                    // Convierte el comando del usuario al formato privado que espera el servidor para los mensajes privados.
+                    String resto = texto.substring(3).trim();
+                    int espacio = resto.indexOf(' ');
+
+                    if (espacio == -1) {
+                        synchronized (bloqueoConsola) {
+                            System.out.print("Tú > ");
+                            System.out.println("Formato inválido. Uso: /p <usuario> <mensaje>");
+                        }
+                        continue;
+                    }
+                    String usuario = resto.substring(0, espacio);
+                    String mensaje = resto.substring(espacio + 1);
+                    texto = "PRIVADO|" + usuario + "|" + mensaje;
                 }
                 conexion.enviar(CriptografiaRSA.encriptar(texto, clavePublicaServidor));
             }

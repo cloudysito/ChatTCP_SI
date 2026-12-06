@@ -2,9 +2,14 @@ package chat.security;
 
 import java.nio.charset.StandardCharsets;
 
+/**
+ * Contiene las validaciones de nombres de usuario y mensajes del chat.
+ */
 public class Validador {
+    /** Tamaño máximo permitido para un mensaje, medido en bytes */
     public static final int MAX_BYTES_MENSAJE = 80;
 
+    /** Devuelve un error si el nombre no cumple las reglas y regresa null si es válido. */
     public static String validarNombre(String nombre){
         if (nombre == null || nombre.isBlank()) {
             return "El nombre no puede estar vacio.";
@@ -21,6 +26,7 @@ public class Validador {
         return null;
     }
 
+    /** Devuelve un error si el mensaje está vacío, si es demasiado largo o contiene controles. */
     public static String validarMensaje(String mensaje) {
         if (mensaje == null || mensaje.isBlank()) {
             return "El mensaje no puede estar vacio.";
