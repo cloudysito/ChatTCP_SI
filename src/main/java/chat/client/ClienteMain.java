@@ -3,16 +3,30 @@ package chat.client;
 import bitacora.BitacoraDAO;
 import static bitacora.BitacoraDAO.getIntancia;
 import chat.common.Conexion;
-
+import chat.security.CriptografiaRSA;
 import java.io.IOException;
 import java.net.Socket;
+import java.security.*;
 import java.util.Scanner;
 
 public class ClienteMain {
-    public static void main(String[] args) throws IOException {
+
+    public static void main(String[] args) throws IOException, Exception {
+        KeyPair clavesCliente = CriptografiaRSA.generarParClaves();
         try (Conexion conexion = new Conexion(new Socket("localhost", 5000))) {
-            BitacoraDAO bt=new BitacoraDAO(); 
+            BitacoraDAO bt = new BitacoraDAO();
             getIntancia();
+
+            // 1. Handshake: recibir clave pública del servidor y enviar la del cliente
+            String claveServidorB64 = conexion.leer();
+            if (claveServidorB64 == null) {
+                System.out.println("El servidor cerró la conexión.");
+                return;
+            }
+            PublicKey clavePublicaServidor = CriptografiaRSA.base64AClavePublica(claveServidorB64);
+            conexion.enviar(CriptografiaRSA.clavePublicaABase64(clavesCliente.getPublic()));
+
+            // 2. Enviar credenciales encriptadas
             Scanner sc = new Scanner(System.in);
             System.out.println("1) Registrarme");
             System.out.println("2) Iniciar sesión");
@@ -33,7 +47,7 @@ public class ClienteMain {
             String nombreUsuario = sc.nextLine();
             System.out.print("Clave: ");
             String clave = sc.nextLine();
-            conexion.enviar(tipo + "|" + nombreUsuario + "|" + clave);
+            conexion.enviar(CriptografiaRSA.encriptar(tipo + "|" + nombreUsuario + "|" + clave, clavePublicaServidor));
 
             String respuesta = conexion.leer();
             if (respuesta == null) {
@@ -60,8 +74,9 @@ public class ClienteMain {
 
             Thread hiloMensajes = new Thread(() -> {
                 try {
-                    String mensaje;
-                    while ((mensaje = conexion.leer()) != null) {
+                    String mensajeEncriptado;
+                    while ((mensajeEncriptado = conexion.leer()) != null) {
+                        String mensaje = CriptografiaRSA.desencriptar(mensajeEncriptado, clavesCliente.getPrivate());
                         synchronized (bloqueoConsola) {
                             System.out.print("\r\033[2K");
                             System.out.println(mensaje);
@@ -75,13 +90,25 @@ public class ClienteMain {
                         bt.crear("Se_Desconecto", nombreUsuario);
                         System.out.println("Conexión con el servidor cerrada.");
                     }
+                } catch (Exception e) {
+                    synchronized (bloqueoConsola) {
+                        System.out.println();
+                        System.out.println("Error al desencriptar mensaje: " + e.getMessage());
+                    }
                 }
             });
             hiloMensajes.start();
 
-            while (sc.hasNextLine()) {
+            while (sc.hasNextLine()) { // Cambio cifrado-mensajes
                 String texto = sc.nextLine();
-                conexion.enviar(texto);
+                if (texto.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 190) {
+                    synchronized (bloqueoConsola) {
+                        System.out.println("Mensaje demasiado largo (máximo 190 bytes para RSA-2048).");
+                        System.out.print("Tú > ");
+                    }
+                    continue;
+                }
+                conexion.enviar(CriptografiaRSA.encriptar(texto, clavePublicaServidor));
             }
         }
     }
