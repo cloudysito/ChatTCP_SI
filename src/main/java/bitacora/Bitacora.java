@@ -61,7 +61,7 @@ public class Bitacora {
 
     @Override
     public String toString() {
-        return  id + ". Evento:" + evento + ", Usuario=" + usuario + ", Fecha=" + fecha ;
+        return  id + ". Evento:" + evento + ", Quien: " + usuario + ", Fecha: " + fecha ;
     }
     
     

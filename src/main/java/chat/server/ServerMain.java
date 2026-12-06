@@ -1,5 +1,7 @@
 package chat.server;
 
+import bitacora.BitacoraDAO;
+import static bitacora.BitacoraDAO.getIntancia;
 import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.Socket;
@@ -11,6 +13,9 @@ import chat.auth.ServicioUsuarios;
 public class ServerMain {
      public static void main(String[] args) throws IOException {
         ServerSocket serverSocket = new ServerSocket(5000);
+        BitacoraDAO bt=new BitacoraDAO(); 
+        getIntancia();
+        bt.crear("Se_Inicio_Servidor", "Servidor");
         System.out.println("Esperando clientes en el puerto 5000...");
         ConcurrentHashMap<String, ClientHandler> clientesMap = new ConcurrentHashMap<>();
         ServicioUsuarios servicioUsuarios = new ServicioUsuarios();
@@ -20,6 +25,7 @@ public class ServerMain {
             Socket socketCliente = serverSocket.accept();
             new Thread(new ClientHandler(socketCliente, clientesMap, servicioUsuarios)).start();
             System.out.println("Cliente conectado: " + socketCliente.getInetAddress());
+            bt.crear("Se_Conecto_un_Usuasio", "Servidor");
         }
 
     }
