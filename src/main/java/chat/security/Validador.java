@@ -26,10 +26,10 @@ public class Validador {
             return "El mensaje no puede estar vacio.";
         }
         if (mensaje.getBytes(StandardCharsets.UTF_8).length > MAX_BYTES_MENSAJE) {
-            return "El mensaje no puede tener mas de " + MAX_BYTES_MENSAJE + " caracteres.";
+            return "El mensaje no puede tener mas de " + MAX_BYTES_MENSAJE + " bytes.";
         }
-        if (mensaje.matches(".*[\\p{Punct}].*")) {
-            return "El mensaje no puede contener caracteres especiales.";
+        if (mensaje.chars().anyMatch(Character::isISOControl)) {
+            return "El mensaje contiene caracteres de control no permitidos.";
         }
         return null;
     }

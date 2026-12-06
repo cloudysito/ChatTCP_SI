@@ -1,5 +1,6 @@
 package chat.client;
 
+import chat.security.Validador;
 import bitacora.BitacoraDAO;
 import static bitacora.BitacoraDAO.getIntancia;
 import chat.common.Conexion;
@@ -16,8 +17,7 @@ public class ClienteMain {
         try (Conexion conexion = new Conexion(new Socket("localhost", 5000))) {
             BitacoraDAO bt = new BitacoraDAO();
             getIntancia();
-
-            // 1. Handshake: recibir clave pública del servidor y enviar la del cliente
+            
             String claveServidorB64 = conexion.leer();
             if (claveServidorB64 == null) {
                 System.out.println("El servidor cerró la conexión.");
@@ -26,7 +26,6 @@ public class ClienteMain {
             PublicKey clavePublicaServidor = CriptografiaRSA.base64AClavePublica(claveServidorB64);
             conexion.enviar(CriptografiaRSA.clavePublicaABase64(clavesCliente.getPublic()));
 
-            // 2. Enviar credenciales encriptadas
             Scanner sc = new Scanner(System.in);
             System.out.println("1) Registrarme");
             System.out.println("2) Iniciar sesión");
@@ -45,9 +44,9 @@ public class ClienteMain {
 
             System.out.print("Usuario: ");
             String nombreUsuario = sc.nextLine();
-            System.out.print("Clave: ");
-            String clave = sc.nextLine();
-            conexion.enviar(CriptografiaRSA.encriptar(tipo + "|" + nombreUsuario + "|" + clave, clavePublicaServidor));
+            System.out.print("Contraseña: ");
+            String contrasena = sc.nextLine();
+            conexion.enviar(CriptografiaRSA.encriptar(tipo + "|" + nombreUsuario + "|" + contrasena, clavePublicaServidor));
 
             String respuesta = conexion.leer();
             if (respuesta == null) {
@@ -55,9 +54,7 @@ public class ClienteMain {
                 return;
             }
             if (!respuesta.equals("OK")) {
-                String motivo = respuesta.startsWith("ERROR|")
-                        ? respuesta.substring("ERROR|".length())
-                        : respuesta;
+                String motivo = respuesta.startsWith("ERROR|") ? respuesta.substring("ERROR|".length()): respuesta;
                 bt.crear("Intento_Conextarse", nombreUsuario);
                 System.out.println("No se pudo conectar: " + motivo);
                 return;
@@ -99,11 +96,11 @@ public class ClienteMain {
             });
             hiloMensajes.start();
 
-            while (sc.hasNextLine()) { // Cambio cifrado-mensajes
+            while (sc.hasNextLine()) { 
                 String texto = sc.nextLine();
-                if (texto.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 190) {
+                if (texto.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > Validador.MAX_BYTES_MENSAJE) {
                     synchronized (bloqueoConsola) {
-                        System.out.println("Mensaje demasiado largo (máximo 190 bytes para RSA-2048).");
+                        System.out.println("Mensaje demasiado largo (máximo " + Validador.MAX_BYTES_MENSAJE + " bytes para RSA-2048).");
                         System.out.print("Tú > ");
                     }
                     continue;

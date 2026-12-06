@@ -37,6 +37,10 @@ public class ClientHandler implements Runnable {
         }
     }
 
+    public void enviar(String mensaje) {
+        salida.enviar(mensaje);
+    }
+
     private String intentarRegistrar() {
         synchronized (clientes) {
             if (clientes.containsKey(nombreCliente)) {
@@ -57,7 +61,6 @@ public class ClientHandler implements Runnable {
         try (Conexion conexionCliente = new Conexion(socketCliente)) {
             this.salida = conexionCliente;
 
-            // Handshake - envío clave pública del servidor y recepción de la del cliente
             salida.enviar(CriptografiaRSA.clavePublicaABase64(clavesServidor.getPublic()));
             String claveClienteB64 = conexionCliente.leer();
             if (claveClienteB64 == null) {
