@@ -2,11 +2,12 @@ package chat.server;
 
 import java.io.IOException;
 import java.net.Socket;
+import java.net.SocketTimeoutException;
 import java.security.*;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Map;
-
+import chat.util.Bitacora;
 import chat.auth.ServicioUsuarios;
 import chat.common.Conexion;
 import chat.security.*;
@@ -33,7 +34,7 @@ public class ClientHandler implements Runnable {
         try {
             salida.enviar(CriptografiaRSA.encriptar(texto, clavePublicaCliente));
         } catch (Exception e) {
-            System.err.println("Error al encriptar mensaje para " + nombreCliente + ": " + e.getMessage());
+            Bitacora.error("Error al encriptar mensaje para " + nombreCliente + ": " + e.getMessage());
         }
     }
 
@@ -54,11 +55,18 @@ public class ClientHandler implements Runnable {
         }
     }
 
+    private String ip() {
+        String ip = socketCliente.getInetAddress().getHostAddress();
+        return ip;
+    }
+
     @Override
     public void run() {
         boolean registrado = false;
 
         try (Conexion conexionCliente = new Conexion(socketCliente)) {
+            socketCliente.setSoTimeout(30_000
+            );
             this.salida = conexionCliente;
 
             salida.enviar(CriptografiaRSA.clavePublicaABase64(clavesServidor.getPublic()));
@@ -76,6 +84,7 @@ public class ClientHandler implements Runnable {
 
             String[] partes = linea.split("\\|", 3);
             if (partes.length != 3) {
+                Bitacora.advertencia("Solicitud invalida desde: " + ip());
                 enviar("ERROR|Formato inválido");
                 return;
             }
@@ -86,6 +95,7 @@ public class ClientHandler implements Runnable {
 
             String errorValidacion = Validador.validarNombre(usuario);
             if (errorValidacion != null) {
+                Bitacora.advertencia("Nombre invalido desde: " + ip());
                 enviar("ERROR|" + errorValidacion);
                 return;
             }
@@ -96,11 +106,13 @@ public class ClientHandler implements Runnable {
             } else if ("LOGIN".equals(tipo)) {
                 error = servicioUsuarios.autenticar(usuario, clave);
             } else {
+                Bitacora.advertencia("Tipo desconocido desde: " + ip());
                 enviar("ERROR|Tipo desconocido");
                 return;
             }
 
             if (error != null) {
+                Bitacora.advertencia(tipo + " fallido: " + usuario + " (" + ip() + ") " + error);
                 enviar("ERROR|" + error);
                 return;
             }
@@ -108,13 +120,15 @@ public class ClientHandler implements Runnable {
             nombreCliente = usuario;
             error = intentarRegistrar();
             if (error != null) {
+                Bitacora.advertencia("Rechazado: " + usuario + " (" + ip() + ") " + error);
                 enviar("ERROR|" + error);
                 return;
             }
 
             registrado = true;
             salida.enviar("OK");
-            System.out.println("Cliente registrado: " + nombreCliente);
+            socketCliente.setSoTimeout(0);
+            Bitacora.info(tipo + " exitoso: " + nombreCliente + " (" + ip() + ")");
 
             String mensajeEncriptado;
             while ((mensajeEncriptado = conexionCliente.leer()) != null) {
@@ -151,7 +165,7 @@ public class ClientHandler implements Runnable {
                     String fechaYHora = FORMATO_FECHA_HORA.format(LocalDateTime.now());
                     String lineaPrivada = "[" + fechaYHora + "] [PRIVADO] " + nombreCliente + " -> " + destino + ": " + texto;
 
-                    System.out.println("Privado de " + nombreCliente + " a " + destino);
+                    Bitacora.info("Privado de " + nombreCliente + " a " + destino);
                     handlerDestino.enviarEncriptado(lineaPrivada);
                     enviarEncriptado(lineaPrivada);
                     continue;
@@ -166,22 +180,22 @@ public class ClientHandler implements Runnable {
                 String fechaYHora = FORMATO_FECHA_HORA.format(LocalDateTime.now());
                 String lineaPublica = "[" + fechaYHora + "] - " + nombreCliente + ": " + mensaje;
 
-                System.out.println(lineaPublica);
+                Bitacora.info("Mensaje público de " + nombreCliente);
                 for (ClientHandler cliente : clientes.values()) {
                     cliente.enviarEncriptado(lineaPublica);
                 }
             }
 
+        } catch (SocketTimeoutException e) {
+            Bitacora.advertencia("Tiempo de espera agotado desde: " + " (" + ip() + ")");
         } catch (IOException e) {
-            System.err.println(
-                    "Error en la conexión con el cliente: " + e.getMessage()
-            );
+            Bitacora.error("Error en la conexión con el cliente: " + e.getMessage() + " (" + ip() + ")");
         } catch (Exception e) {
-            System.err.println("Error criptográfico con el cliente: " + e.getMessage());
+            Bitacora.error("Error criptográfico con el cliente: " + e.getMessage() + " (" + ip() + ")");
         } finally {
             if (registrado) {
                 clientes.remove(nombreCliente);
-                System.out.println("Cliente desconectado: " + nombreCliente);
+                Bitacora.info("Cliente desconectado: " + nombreCliente);
             }
         }
     }
