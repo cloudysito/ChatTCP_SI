@@ -223,9 +223,9 @@ public class ClientHandler implements Runnable {
         } catch (SocketTimeoutException e) {
             Bitacora.advertencia("Tiempo de espera agotado desde: " + "(" + ip() + ")");
         } catch (IOException e) {
-            Bitacora.error("Error en la conexión con el cliente: " + e.getMessage() + "(" + ip() + ")");
+            Bitacora.error("Error en la conexión con el cliente: " + e.getMessage() + " (" + ip() + ")");
         } catch (Exception e) {
-            Bitacora.error("Error criptográfico con el cliente: " + e.getMessage() + "(" + ip() + ")");
+            Bitacora.error("Error criptográfico con el cliente: " + e.getMessage() + " (" + ip() + ")");
         } finally {
             if (registrado) {
                 clientes.remove(nombreCliente);

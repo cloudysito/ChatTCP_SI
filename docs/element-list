@@ -1,0 +1,6 @@
+chat.auth
+chat.client
+chat.common
+chat.security
+chat.server
+chat.util
