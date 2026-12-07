@@ -11,13 +11,22 @@ import java.util.logging.Formatter;
 import java.util.logging.Logger;
 
 /**
- *  Es la que se va a encargar de llevar todo el registro de las 
- * acciones que tenga el servidor y rl clienteHandler, guardando 
+ * Registra eventos relevantes del servidor en la bitácora de la aplicación.
+ *
+ * Centraliza la escritura de entradas para facilitar el seguimiento
+ * de la actividad y los errores.
+ *
  * @author edgar
  */
 public class Bitacora {
     private static final Logger logger = Logger.getLogger("chat");
     private static final DateTimeFormatter FORMATO_FECHA_HORA = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss").withZone(ZoneId.systemDefault());
+
+    /**
+     * Crea una instancia de la utilidad de bitácora.
+     */
+    public Bitacora() {
+    }
 
     static {
         Formatter formato = new Formatter() {
@@ -44,24 +53,27 @@ public class Bitacora {
     }
 
     /**
-     * Metodo Donde se Guarda un Mensaje de información
-     * @param mensaje mensaje de informacion
+     * Registra un mensaje informativo.
+     *
+     * @param mensaje mensaje que se añadirá a la bitácora
      */
     public static void info(String mensaje) {
         logger.info(mensaje);
     }
 
     /**
-     * Metodo Donde se Guarda un Mensaje de advertencia
-     * @param mensaje mensaje de alerta
+     * Registra un mensaje de advertencia.
+     *
+     * @param mensaje mensaje que se añadirá a la bitácora
      */
     public static void advertencia(String mensaje) {
         logger.warning(mensaje);
     }
 
     /**
-     * Metodo Donde se Guarda un Mensaje de error
-     * @param mensaje mensaje de error
+     * Registra un mensaje de error.
+     *
+     * @param mensaje mensaje que se añadirá a la bitácora
      */
     public static void error(String mensaje) {
         logger.severe(mensaje);

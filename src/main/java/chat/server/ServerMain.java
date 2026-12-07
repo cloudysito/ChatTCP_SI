@@ -10,10 +10,25 @@ import chat.util.Bitacora;
 import chat.auth.ServicioUsuarios;
 
 /**
- * Inicia el servidor TCP y crea un hilo para atender cada conexión entrante.
+ * Punto de entrada del servidor de chat TCP.
+ *
+ * Abre el puerto de escucha y crea un manejador para atender cada conexión
+ * entrante.
  */
 public class ServerMain {
-    /** Inicia el servidor y deja un hilo encargado de cada conexión entrante. */
+    /**
+     * Crea una instancia del punto de entrada del servidor.
+     */
+    public ServerMain() {
+    }
+
+    /**
+     * Inicia el servidor y deja un hilo encargado de cada conexión entrante.
+     *
+     * @param args argumentos de la línea de comandos; no se utilizan
+     * @throws IOException si no se puede abrir el puerto o aceptar una conexión
+     * @throws Exception si no se pueden generar las claves criptográficas del servidor
+     */
     public static void main(String[] args) throws IOException, Exception {
         KeyPair clavesServidor = CriptografiaRSA.generarParClaves();
         ServerSocket serverSocket = new ServerSocket(5000);

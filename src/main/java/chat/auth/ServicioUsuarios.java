@@ -13,6 +13,13 @@ import java.util.Base64;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
+/**
+ * Gestiona el registro y la autenticación de las cuentas del chat.
+ *
+ * Valida los datos de las cuentas, almacena las contraseñas mediante
+ * {@link chat.security.GestorContrasenas} y carga los usuarios persistidos
+ * en {@code data/usuarios.txt}.
+ */
 public class ServicioUsuarios {
     private static final String ERROR_AUTENTICACION = "Usuario o clave incorrectos";
     private static final Path ARCHIVO_USUARIOS = Path.of("data", "usuarios.txt");
@@ -23,11 +30,23 @@ public class ServicioUsuarios {
     private final GestorContrasenas gestor = new GestorContrasenas();
     private final String hashRelleno;
 
+    /**
+     * Crea el servicio y carga las cuentas guardadas.
+     *
+     * @throws UncheckedIOException si no es posible leer o preparar el archivo de usuarios
+     */
     public ServicioUsuarios() {
         cargarUsuarios();
         hashRelleno = gestor.hashear("clave-de-relleno-no-utilizable");
     }
 
+    /**
+     * Valida y registra una cuenta nueva, guardando el hash de su contraseña.
+     *
+     * @param usuario nombre de usuario que se desea registrar
+     * @param clave contraseña de la cuenta
+     * @return {@code null} si el registro tuvo éxito; de lo contrario, el motivo del rechazo
+     */
     public synchronized String registrar(String usuario, String clave) {
         String errorNombre = Validador.validarNombre(usuario);
         if (errorNombre != null) {
@@ -54,6 +73,13 @@ public class ServicioUsuarios {
         return null;
     }
 
+    /**
+     * Comprueba las credenciales de una cuenta existente.
+     *
+     * @param usuario nombre de la cuenta
+     * @param clave contraseña que se desea comprobar
+     * @return {@code null} si las credenciales son válidas; de lo contrario, un mensaje de error
+     */
     public String autenticar(String usuario, String clave) {
         String guardado = usuario == null ? null : usuarios.get(usuario);
         String claveParaVerificar = clave == null ? "" : clave;
@@ -65,6 +91,11 @@ public class ServicioUsuarios {
                 : ERROR_AUTENTICACION;
     }
 
+    /**
+     * Lee del archivo las cuentas con nombre y hash válidos.
+     *
+     * @throws UncheckedIOException si no es posible preparar o leer el archivo de usuarios
+     */
     private void cargarUsuarios() {
         try {
             Files.createDirectories(ARCHIVO_USUARIOS.getParent());
@@ -86,6 +117,12 @@ public class ServicioUsuarios {
         }
     }
 
+    /**
+     * Comprueba la estructura y los tamaños de los componentes de un hash almacenado.
+     *
+     * @param guardado representación del hash con iteraciones, sal y valor codificados en Base64
+     * @return {@code true} si la representación cumple el formato esperado
+     */
     private boolean formatoHashValido(String guardado) {
         String[] partes = guardado.split(":", 3);
         if (partes.length != 3) {

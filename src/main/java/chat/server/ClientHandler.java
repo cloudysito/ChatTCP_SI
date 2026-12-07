@@ -27,7 +27,14 @@ public class ClientHandler implements Runnable {
     private String nombreCliente;
     private Conexion salida;
 
-    /** Prepara el manejo de una conexión con los servicios compartidos del servidor. */
+    /**
+     * Prepara el manejo de una conexión con los servicios compartidos del servidor.
+     *
+     * @param socketCliente socket asociado al cliente
+     * @param clientes mapa compartido de los clientes conectados
+     * @param servicioUsuarios servicio usado para registrar y autenticar cuentas
+     * @param clavesServidor par de claves utilizado por el servidor
+     */
     public ClientHandler(Socket socketCliente, Map<String, ClientHandler> clientes, ServicioUsuarios servicioUsuarios, KeyPair clavesServidor) {
         this.socketCliente = socketCliente;
         this.clientes = clientes;
@@ -35,7 +42,11 @@ public class ClientHandler implements Runnable {
         this.clavesServidor = clavesServidor;
     }
 
-    /** Cifra un mensaje con la clave pública del cliente y se lo envía. */
+    /**
+     * Cifra un mensaje con la clave pública del cliente y se lo envía.
+     *
+     * @param texto mensaje que se cifrará y enviará
+     */
     public void enviarEncriptado(String texto) {
         try {
             salida.enviar(CriptografiaRSA.encriptar(texto, clavePublicaCliente));
@@ -44,12 +55,20 @@ public class ClientHandler implements Runnable {
         }
     }
 
-    /** Envía texto sin cifrar, usado para respuestas iniciales del protocolo. */
+    /**
+     * Envía texto sin cifrar, usado para respuestas iniciales del protocolo.
+     *
+     * @param mensaje texto que se enviará
+     */
     public void enviar(String mensaje) {
         salida.enviar(mensaje);
     }
 
-    /** Registra al usuario conectado si no está repetido y hay espacio disponible. */
+    /**
+     * Registra al usuario conectado si no está repetido y hay espacio disponible.
+     *
+     * @return {@code null} si se registró; de lo contrario, el motivo por el que se rechazó
+     */
     private String intentarRegistrar() {
         synchronized (clientes) {
             if (clientes.containsKey(nombreCliente)) {
@@ -63,20 +82,25 @@ public class ClientHandler implements Runnable {
         }
     }
 
-    /** Obtiene la dirección IP del cliente conectado. */
+    /**
+     * Obtiene la dirección IP del cliente conectado.
+     *
+     * @return dirección IP del socket del cliente
+     */
     private String ip() {
         String ip = socketCliente.getInetAddress().getHostAddress();
         return ip;
     }
 
-    /** Ejecuta la autenticación y atiende los mensajes de esta conexión. */
+    /**
+     * Ejecuta la autenticación y atiende los mensajes de esta conexión hasta que se cierre.
+     */
     @Override
     public void run() {
         boolean registrado = false;
 
         try (Conexion conexionCliente = new Conexion(socketCliente)) {
-            socketCliente.setSoTimeout(30_000
-            );
+            socketCliente.setSoTimeout(30_000);
             this.salida = conexionCliente;
 
             salida.enviar(CriptografiaRSA.clavePublicaABase64(clavesServidor.getPublic()));
@@ -197,11 +221,11 @@ public class ClientHandler implements Runnable {
             }
 
         } catch (SocketTimeoutException e) {
-            Bitacora.advertencia("Tiempo de espera agotado desde: " + " (" + ip() + ")");
+            Bitacora.advertencia("Tiempo de espera agotado desde: " + "(" + ip() + ")");
         } catch (IOException e) {
-            Bitacora.error("Error en la conexión con el cliente: " + e.getMessage() + " (" + ip() + ")");
+            Bitacora.error("Error en la conexión con el cliente: " + e.getMessage() + "(" + ip() + ")");
         } catch (Exception e) {
-            Bitacora.error("Error criptográfico con el cliente: " + e.getMessage() + " (" + ip() + ")");
+            Bitacora.error("Error criptográfico con el cliente: " + e.getMessage() + "(" + ip() + ")");
         } finally {
             if (registrado) {
                 clientes.remove(nombreCliente);

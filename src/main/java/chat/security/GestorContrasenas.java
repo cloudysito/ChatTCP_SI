@@ -8,6 +8,12 @@ import java.util.Base64;
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
 
+/**
+ * Genera y verifica hashes seguros para las contraseñas de las cuentas.
+ *
+ * Utiliza una sal aleatoria y derivación de claves para evitar almacenar
+ * contraseñas en texto plano.
+ */
 public class GestorContrasenas {
     private static final String ALGORITMO = "PBKDF2WithHmacSHA256";
     private static final int ITERACIONES = 600_000;
@@ -18,6 +24,20 @@ public class GestorContrasenas {
 
     private final SecureRandom random = new SecureRandom();
 
+    /**
+     * Crea un gestor de contraseñas con un generador de sal aleatoria.
+     */
+    public GestorContrasenas() {
+    }
+
+    /**
+     * Genera una representación de hash que incluye las iteraciones, la sal y el resultado.
+     *
+     * @param clave contraseña que se desea procesar
+     * @return hash codificado con sus parámetros y su sal
+     * @throws IllegalArgumentException si la contraseña es {@code null}
+     * @throws IllegalStateException si no se puede ejecutar el algoritmo de derivación
+     */
     public String hashear(String clave) {
         if (clave == null) {
             throw new IllegalArgumentException("La clave no puede ser null.");
@@ -37,6 +57,14 @@ public class GestorContrasenas {
         return ITERACIONES + ":" + base64.encodeToString(sal) + ":" + base64.encodeToString(hash);
     }
 
+    /**
+     * Comprueba si una contraseña coincide con un hash almacenado.
+     *
+     * @param clave contraseña que se desea comprobar
+     * @param guardado representación del hash previamente generado
+     * @return {@code true} si la contraseña coincide con un hash válido; {@code false} en caso contrario
+     * @throws IllegalStateException si no se puede ejecutar el algoritmo de derivación
+     */
     public boolean verificar(String clave, String guardado) {
         if (clave == null || guardado == null) {
             return false;
@@ -73,6 +101,15 @@ public class GestorContrasenas {
         return MessageDigest.isEqual(esperado, calculado);
     }
 
+    /**
+     * Deriva un hash de la contraseña usando la sal y el número de iteraciones indicados.
+     *
+     * @param clave contraseña representada como caracteres
+     * @param sal sal criptográfica
+     * @param iteraciones cantidad de iteraciones para la derivación
+     * @return bytes del hash derivado
+     * @throws IllegalStateException si no se puede ejecutar el algoritmo de derivación
+     */
     private byte[] derivar(char[] clave, byte[] sal, int iteraciones) {
         PBEKeySpec spec = new PBEKeySpec(clave, sal, iteraciones, BITS_HASH);
         try {

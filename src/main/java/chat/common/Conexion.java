@@ -8,31 +8,51 @@ import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Simplifica la comunicación TCP mediante el envío y la lectura de líneas UTF-8.
+ * Proporciona operaciones de lectura y escritura de líneas UTF-8 sobre un socket TCP.
+ *
+ * También administra el cierre del socket y de los recursos asociados.
  */
 public class Conexion implements AutoCloseable {
     private final Socket socket;
     private final BufferedReader entrada;
     private final PrintWriter salida;
 
-    /** Crea los canales de lectura y escritura para el socket indicado. */
+    /**
+     * Crea los canales de lectura y escritura para el socket indicado.
+     *
+     * @param socket socket TCP que utilizará la conexión
+     * @throws IOException si no es posible abrir los canales del socket
+     */
     public Conexion(Socket socket) throws IOException {
         this.socket = socket;
         this.entrada = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
         this.salida = new PrintWriter(socket.getOutputStream(), true, StandardCharsets.UTF_8);
     }
 
-    /** Lee una línea recibida y devuelve null si el otro extremo cerró la conexión. */
+    /**
+     * Lee una línea recibida.
+     *
+     * @return la línea recibida, o {@code null} si el otro extremo cerró la conexión
+     * @throws IOException si ocurre un error durante la lectura
+     */
     public String leer() throws IOException {
         return entrada.readLine();
     }
 
-    /** Envía una línea de texto al otro extremo de la conexión. */
+    /**
+     * Envía una línea de texto al otro extremo de la conexión.
+     *
+     * @param texto texto que se enviará como una línea
+     */
     public void enviar(String texto) {
         salida.println(texto);
     }
 
-    /** Cierra el socket y libera los recursos asociados a la conexión. */
+    /**
+     * Cierra el socket y libera los recursos asociados a la conexión.
+     *
+     * @throws IOException si ocurre un error al cerrar el socket
+     */
     @Override
     public void close() throws IOException {
         socket.close();

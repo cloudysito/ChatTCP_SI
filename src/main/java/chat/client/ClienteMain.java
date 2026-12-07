@@ -9,13 +9,27 @@ import java.security.*;
 import java.util.Scanner;
 
 /**
- * Inicia el cliente, gestiona el registro o inicio de sesión
- * y permite enviar y recibir mensajes del chat.
+ * Punto de entrada del cliente de chat TCP.
+ *
+ * Establece la conexión con el servidor, permite registrar una cuenta o
+ * iniciar sesión y coordina el envío y la recepción de mensajes.
  */
 public class ClienteMain {
 
-    /** Conecta al servidor y coordina la autenticación y el intercambio de mensajes. */
-    public static void main(String[] args) throws IOException, Exception {
+    /**
+     * Crea una instancia del punto de entrada del cliente.
+     */
+    public ClienteMain() {
+    }
+
+    /**
+     * Conecta al servidor y coordina la autenticación y el intercambio de mensajes.
+     *
+     * @param args argumentos de la línea de comandos; no se utilizan
+     * @throws Exception si ocurre un error al generar claves, establecer la conexión
+     *                   o cifrar y descifrar mensajes
+     */
+    public static void main(String[] args) throws Exception {
         KeyPair clavesCliente = CriptografiaRSA.generarParClaves();
         try (Conexion conexion = new Conexion(new Socket("localhost", 5000))) {
             
